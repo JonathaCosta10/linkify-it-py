@@ -199,7 +199,7 @@ def _re_src_path(opts):
         + "\\'(?="
         + SRC_PSEUDO_LETTER
         + "|[-]|:[a-zA-Z0-9])|"
-        + "\\.{2,}[:]?[a-zA-Z0-9%/&]|"
+        + "\\.{2,20}[:]?[a-zA-Z0-9%/&]|"
         # 1. google has many dots in "google search" links (#66, #81).
         # github has ... in commit range links,
         # ReSTRICT to
@@ -213,14 +213,14 @@ def _re_src_path(opts):
         + "\\.(?!"
         + SRC_ZCC
         + "|[.)]|$)|"
-        + ("\\-(?!--(?:[^-]|$))(?:-*)|" if opts.get("---") else "\\-+|")
+        + ("\\-(?!--(?:[^-]|$))(?:-{0,19})|" if opts.get("---") else "\\-{1,20}|")
         + ",(?!"
         + SRC_ZCC
         + "|$)|"  # allow `,,,` in paths
         + ";(?!"
         + SRC_ZCC
         + "|$)|"  # allow `,,,` in paths
-        + "\\!+(?!"
+        + "\\!{1,20}(?!"
         + SRC_ZCC
         + "|[!]|$)|"  # allow `!!!` in paths, but not at the end
         + "\\?(?!"
