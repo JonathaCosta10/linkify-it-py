@@ -1,3 +1,5 @@
+import re
+
 from ._ucre_data import SRC_ANY, SRC_CC, SRC_CF, SRC_P, SRC_Z
 
 # \p{\Z\P\Cc\CF} (white spaces + control + format + punctuation)
@@ -149,6 +151,24 @@ def _re_host_terminator(opts):
     return src_host_terminator
 
 
+def _nested_pair_re(open_char, close_char, depth=4):
+    """Pattern for a paired scope in a path, nested up to ``depth`` levels.
+
+    Port of ``REBuilder.nestedPairRE`` (linkify-it 6.0.0): each level may hold
+    plain characters or a pair of the level below, both capped at 1000 repeats.
+    """
+    open_re = re.escape(open_char)
+    close_re = re.escape(close_char)
+    atom = "(?:(?!" + SRC_ZCC + "|" + open_re + "|" + close_re + ").)"
+
+    pair = open_re + atom + "{0,1000}" + close_re
+
+    for _ in range(2, depth + 1):
+        pair = open_re + "(?:" + atom + "|" + pair + "){0,1000}" + close_re
+
+    return pair
+
+
 def _re_src_path(opts):
     # Bound paired-scope scans so repeated unclosed delimiters cannot rescan the
     # entire remaining input (quadratic). Limit values are taken from linkify-it v6;
@@ -162,15 +182,12 @@ def _re_src_path(opts):
         + "|"
         + TEXT_SEPARATORS
         + "|[()[\\]{}.,\"'?!\\-;]).|"
-        + "\\[(?:(?!"
-        + SRC_ZCC
-        + "|\\]).){0,1000}\\]|"
-        + "\\((?:(?!"
-        + SRC_ZCC
-        + "|[)]).){0,1000}\\)|"
-        + "\\{(?:(?!"
-        + SRC_ZCC
-        + "|[}]).){0,1000}\\}|"
+        + _nested_pair_re("[", "]")
+        + "|"
+        + _nested_pair_re("(", ")")
+        + "|"
+        + _nested_pair_re("{", "}")
+        + "|"
         + '\\"(?:(?!'
         + SRC_ZCC
         + '|["]).){1,100}\\"|'
